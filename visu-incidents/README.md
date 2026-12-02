@@ -65,7 +65,8 @@ registre lui-même.
 
 ### Chercher
 
-Le champ de la barre haute cherche dans le nom de l'établissement, la commune,
+Le champ de la barre haute — il n'y en a qu'un — cherche dans le nom de
+l'établissement, la commune,
 l'UAI, la circonscription, le risque, l'état, le déclarant — et dans le **texte
 des fiches** quand il a été chargé. Le mot trouvé est surligné là où il se
 trouve, dans le dépliant d'un signalement comme dans la liseuse, sans tenir
@@ -200,39 +201,70 @@ boutons de fabrication et redemande l'annuaire à la main.
 
 ## L'écran
 
-Quatre zones, et rien d'autre :
+Trois zones, et chaque chose n'y a qu'une place :
 
-- **la barre haute** — ce qui est chargé, la recherche, et les deux commandes
-  de tous les jours : **Critères** replie ou déploie le panneau de gauche,
-  **Exporter** ouvre la boîte des documents ;
-- **le panneau de gauche** — uniquement ce qui restreint la vue : recherche
-  d'un établissement, facettes, période. Il tient dans la hauteur de l'écran,
-  sans défilement ;
-- **la carte**, avec ses propres réglages posés dessus — on voit ce qu'on
-  change au moment où on le change ;
-- **le panneau de droite** — la lecture : synthèse, priorités, fiche d'un
-  établissement.
+- **la carte**, à gauche — ce qu'on *voit*. Ses quatre modes sont posés
+  dessus : groupes, points, densité, urgence. Le bouton ⤢, sous le zoom, la
+  recadre ;
+- **la lecture**, à droite — ce qu'on *lit*. Quatre onglets, quatre
+  questions : **Actualité** (quoi de neuf), **Priorités** (par quoi
+  commencer), **Synthèse** (combien), **Établissement** (où en est celui-ci) ;
+- **les outils**, en haut — **Données** (ce qui est chargé), une **seule
+  recherche**, **Filtrer**, **Exporter**, le niveau de détail, et **?**.
 
-Deux boutons de la barre haute ouvrent une boîte plutôt qu'un panneau :
+L'outil s'ouvre sur l'Actualité quand le registre contient du récent, sur la
+Synthèse sinon : un export vieux de six mois n'a pas de nouvelles à donner.
+Sans registre, le volet de lecture dit par où commencer.
 
-- **Actualité** compte les signalements des trente derniers jours et ouvre une
-  note sur la période — le mois écoulé ou les deux derniers mois. Elle donne
-  les chiffres avec leur évolution, puis un **bilan rédigé** (voir plus bas),
-  les **coins chauds**, les **points de vigilance** repris du calcul
-  d'urgence, les **mots relevés** dans le texte des fiches, et en annexe
-  dépliable les signalements non clos, non visés, et tous ceux de la période.
-  Elle propose d'**entourer sur la carte** les établissements concernés. Si le
-  registre ne contient rien de récent, elle dit à quelle date il s'arrête
-  plutôt que d'afficher un zéro qui passerait pour une panne ;
-- **Lire les fiches une par une** ouvre une liseuse : un signalement par page,
-  son texte sur la largeur d'une page plutôt que dans une colonne de 360 px.
-  Flèches, glissement du doigt, ou l'**étagère** du bas — un dos de livre par
-  fiche, daté, teinté selon l'état du traitement. Le nom de l'établissement
-  mène à sa fiche complète, et le sous-titre dit combien de signalements il
-  porte en tout, afin qu'on sache si les critères en écartent. Elle s'ouvre
-  depuis l'onglet Établissement, depuis la bulle d'un point de la carte,
-  depuis la liste des priorités, et depuis chaque ligne d'« Arrivé
-  récemment ».
+### L'Actualité est un onglet
+
+Elle se lit avec la carte sous les yeux, et non plus dans une boîte posée
+par-dessus. Le mois écoulé ou les deux derniers mois : les chiffres avec leur
+évolution, le **bilan rédigé** (voir plus haut), les **coins chauds**, les
+**points de vigilance** repris du calcul d'urgence, les **mots relevés** dans
+le texte des fiches, et en annexe dépliable les signalements non clos, non
+visés, et tous ceux de la période. Son onglet porte le nombre de signalements
+des trente derniers jours.
+
+**Entourer sur la carte** cercle les établissements concernés — on les voit
+aussitôt, à côté. La note parle du registre entier, même quand la vue est
+filtrée : ses liens ouvrent donc la liseuse sur l'établissement, que les
+filtres en cours le montrent ou non. Si le registre ne contient rien de
+récent, elle dit à quelle date il s'arrête plutôt que d'afficher un zéro qui
+passerait pour une panne. Imprimée, elle donne le bilan en entier.
+
+### Une seule recherche
+
+Le champ du haut fait deux choses qui tenaient dans deux champs. Ce qu'on tape
+**filtre** la vue ; choisir un établissement dans la liste proposée **y
+mène** — sa fiche s'ouvre, la carte se centre sur lui — et vide le champ,
+puisqu'on a trouvé.
+
+### Filtrer
+
+Le volet des filtres est **replié tant qu'on ne le demande pas** : on commence
+par regarder, on restreint ensuite. Le bouton **Filtrer** l'ouvre ; sa pastille
+dit combien de filtres agissent, et il se souligne dès qu'il y en a un — on
+sait qu'on ne voit pas tout sans rien ouvrir. Chaque filtre actif est aussi une
+étiquette posée sur la carte, qu'un clic retire.
+
+La période vient d'abord : **Tout**, **Dernier mois**, **2 mois**, **3 mois**,
+et le bouton en vigueur est allumé. Puis « seulement les non clos », et les
+critères — état, famille de risque, département. Leur pastille dit **tous**
+tant que rien n'est écarté, **2 sur 4** dès qu'ils agissent.
+
+Replié, un volet sort aussi de l'ordre de tabulation et de la lecture vocale.
+
+### Lire les fiches
+
+**Lire les fiches une par une** ouvre une liseuse : un signalement par page,
+son texte sur la largeur d'une page plutôt que dans une colonne. Flèches,
+glissement du doigt, ou l'**étagère** du bas — un dos de livre par fiche, daté,
+teinté selon l'état du traitement. Le nom de l'établissement mène à sa fiche
+complète, et le sous-titre dit combien de signalements il porte en tout, afin
+qu'on sache si les critères en écartent. Elle s'ouvre depuis l'onglet
+Établissement, depuis la bulle d'un point de la carte, depuis la liste des
+priorités, et depuis chaque ligne de l'Actualité.
 
 Au clavier : `/` amène à la recherche, `Échap` l'efface, les flèches tournent
 les pages de la liseuse, et la tabulation reste dans la boîte ouverte.
@@ -243,31 +275,54 @@ L'axe des mois part d'**août 2024** : le registre dématérialisé a commencé 
 cette rentrée, et quelques dates douteuses suffiraient sinon à étaler la frise
 sur des années vides. Les signalements antérieurs ne sont pas écartés pour
 autant — ils restent comptés, un avis les dénombre, et un lien rouvre l'axe
-jusqu'à eux. Trois boutons — **Dernier mois**, **2 mois**, **3 mois** — se
-calent sur le dernier mois du registre, et non sur le mois courant : un export
-de juin consulté en novembre donnerait sinon une vue vide.
+jusqu'à eux. Les raccourcis se calent sur le dernier mois du registre, et non
+sur le mois courant : un export de juin consulté en novembre donnerait sinon
+une vue vide. Une plage réglée à la main n'allume aucun raccourci : aucun ne
+la décrit.
 
 Les exports qui portent sur l'ensemble de la vue filtrée (rapport, article,
 tableur, carte) sont dans la boîte **Exporter**. Ceux qui portent sur ce qu'on
-a sous les yeux — le courrier de relance, la fiche d'un établissement —
-restent là où on les regarde.
+a sous les yeux — le bilan du mois, le courrier de relance, la fiche d'un
+établissement — restent là où on les regarde.
 
-Sous 1 000 px de large, les deux panneaux deviennent des tiroirs et la barre du
-bas prend le relais.
+Sous 1 000 px de large, les deux volets deviennent des tiroirs et la barre du
+bas prend le relais : **Filtrer**, **Carte**, **Lire**.
 
-### Interface simplifiée
+### Simple ou Complet
 
-Le bouton **Simplifié** retire ce qui relève du réglage fin : quatre des sept
-facettes, la frise de période et son animation, les réglages posés sur la
-carte, les options d'export, les outils de fabrication, les seuils d'urgence.
-Restent la recherche, l'état du traitement, la famille de risque, le
-département, les raccourcis de période, la carte et ses quatre modes, les
-trois onglets, **Récent** et **Exporter**.
+L'outil s'ouvre au niveau **Simple** ; **Complet** montre tous les réglages.
+Le choix se fait en haut à droite, ou dans la boîte **?**, et il est retenu
+d'une visite à l'autre.
 
-Il masque, il ne désactive pas : un critère masqué garde sa valeur, continue
-de s'appliquer, et reste annoncé par le compteur de la barre haute et par son
-étiquette sur la carte. On ne filtre jamais sans le savoir. Le choix est
-retenu d'une visite à l'autre.
+Simple replie ce qui relève du réglage fin : quatre des sept critères, les
+curseurs de période et leur animation, la roue de la carte (regrouper par
+commune, taux, fond atténué), le détail du contenu des exports, les seuils
+d'urgence, les outils de fabrication, le thème. Une ligne du volet des filtres
+dit ce qui est replié et y mène.
+
+**Rien n'est supprimé ni désactivé.** Trois garde-fous :
+
+- un filtre replié garde sa valeur, continue de s'appliquer, et reste annoncé
+  par la pastille de **Filtrer** et par son étiquette sur la carte ;
+- un réglage de vue replié qui agit encore — carte regroupée par commune,
+  établissements sans signalement affichés — porte lui aussi son étiquette,
+  qu'un clic retire. On ne regarde jamais une vue réglée sans le savoir, ni
+  sans pouvoir en sortir ;
+- ce qui touche aux **noms** n'est jamais replié : « Masquer les noms des
+  déclarants », « Joindre le texte des signalements » et « Oublier les
+  fichiers » restent en vue aux deux niveaux. Le critère **Registre**, lui,
+  sort du repli dès que le fichier en contient plus d'un.
+
+### Où trouver quoi
+
+Le bouton **?** ouvre l'index de l'outil : tout ce qu'il fait, rangé par
+intention — voir sur la carte, suivre, lire, filtrer, exporter, données.
+Chaque ligne **y mène et montre du doigt** : le volet s'ouvre, l'onglet
+change, et la commande cherchée est entourée un instant. Les modes de la carte
+et les onglets, sans conséquence, sont en plus appliqués ; rien de ce qui
+efface ou modifie n'est déclenché d'ici. Une ligne marquée « complet » active
+ce niveau au passage. Sans registre, seules les lignes qui ont un sens restent
+actives.
 
 ## Ce que fait l'outil
 

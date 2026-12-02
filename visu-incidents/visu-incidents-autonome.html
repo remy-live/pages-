@@ -741,8 +741,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   --accent-ink:#ffffff;
   --shadow: 0 1px 2px rgba(11,11,11,.06), 0 8px 24px rgba(11,11,11,.08);
   --radius:10px;
-  --sidebar-w: 340px;
-  --dock-w: 360px;
+  --sidebar-w: 320px;
+  --dock-w: 400px;
   --barh: calc(54px + env(safe-area-inset-bottom));  /* hauteur de la barre mobile */
   --toph: 52px;                                      /* hauteur de la barre haute */
 }
@@ -798,9 +798,9 @@ h1,h2,h3,h4{font-weight:650; line-height:1.2}
   font-family:"IBM Plex Mono",ui-monospace,monospace}
 
 /* ---------------- Ossature ----------------
-   Une barre haute pleine largeur, puis trois colonnes : les critères à
-   gauche, la carte au centre, la lecture à droite. Les deux panneaux se
-   replient ; la carte prend la place libérée. */
+   Une barre haute pleine largeur pour les outils, puis la carte et, à sa
+   droite, la lecture. Les filtres sont une troisième colonne, à gauche,
+   repliée tant qu'on ne la demande pas ; la carte prend la place libre. */
 .app{
   display:grid; height:100dvh;
   grid-template-columns: var(--sidebar-w) minmax(0,1fr) var(--dock-w);
@@ -816,6 +816,11 @@ h1,h2,h3,h4{font-weight:650; line-height:1.2}
 #sidebar{grid-area:side}
 #mapwrap{grid-area:map; position:relative; min-width:0}
 #dock{grid-area:dock}
+/* Replié, un volet sort aussi de l'ordre de tabulation et de la lecture
+   vocale : réduit à une largeur nulle, il se parcourait encore au clavier,
+   commande invisible après commande invisible. */
+.app.side-hidden #sidebar,
+.app.dock-hidden #dock{visibility:hidden}
 
 /* ---------------- Barre haute ---------------- */
 #topbar{
@@ -829,7 +834,7 @@ h1,h2,h3,h4{font-weight:650; line-height:1.2}
   letter-spacing:.04em; text-transform:uppercase; white-space:nowrap;
 }
 #btnDonnees{
-  display:flex; align-items:center; gap:7px; max-width:290px;
+  display:flex; align-items:center; gap:7px; max-width:340px;
   padding:6px 10px; border-radius:8px; border:1px solid transparent;
   background:none; color:var(--ink-2); font:inherit; font-size:12.5px;
   cursor:pointer; text-align:left; min-width:0;
@@ -837,9 +842,17 @@ h1,h2,h3,h4{font-weight:650; line-height:1.2}
 #btnDonnees:hover{background:var(--surface-2); border-color:var(--hairline)}
 #btnDonnees .dot{flex:0 0 auto}
 #btnDonnees .lbl{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-#topbar .pousse{flex:1 1 auto; min-width:8px}
-#topbar #qText{max-width:320px; min-width:120px}
-#topbar .sep{width:1px; height:24px; background:var(--hairline); flex:0 0 auto}
+/* Le mot dit où l'on va ; le compte, ce qui est chargé. */
+#btnDonnees .mot{font-weight:600; color:var(--ink); font-size:13px}
+#topbar .pousse{flex:1 1 0; min-width:6px}
+#topbar #qText{flex:0 1 440px; min-width:150px}
+/* Filtrer : enfoncé quand le volet est ouvert, souligné quand un filtre agit
+   — on doit savoir qu'on ne voit pas tout sans ouvrir quoi que ce soit. */
+#btnFiltres[aria-expanded="true"]{background:var(--grid)}
+#btnFiltres.actif{border-color:var(--accent); color:var(--accent)}
+#raccourcisPeriode button{flex:1 1 auto; white-space:nowrap}
+#segNiveau{flex:0 0 auto; padding:2px}
+#segNiveau button{padding:5px 10px}
 .btn .n{
   display:inline-block; min-width:17px; padding:0 4px; margin-left:5px;
   border-radius:9px; background:var(--accent); color:var(--accent-ink);
@@ -854,10 +867,13 @@ h1,h2,h3,h4{font-weight:650; line-height:1.2}
    Un seul interrupteur retire ce qui relève du réglage fin. Rien n'est
    désactivé : les filtres masqués gardent leur valeur, la vue ne change pas. */
 body[data-simple] [data-avance]{display:none !important}
-#btnSimple[aria-pressed="true"]{
-  background:var(--accent); border-color:var(--accent); color:var(--accent-ink);
-}
-#btnSimple[aria-pressed="true"]:hover{filter:brightness(1.07)}
+/* Ce qui ne se montre qu'en simple : les portes vers l'affichage complet. */
+body:not([data-simple]) [data-simple-seul]{display:none !important}
+.plus-de{font-size:11.5px; color:var(--ink-muted); margin-top:10px; line-height:1.5}
+/* Le volet de lecture ne se masque qu'en complet ; mais s'il est masqué, le
+   bouton qui le ramène reste là, quel que soit le niveau. */
+body[data-simple] #openDash{display:none}
+.app.dock-hidden #openDash{display:inline-flex !important}
 
 /* ---------------- Boîtes de dialogue ---------------- */
 .modale{
@@ -909,8 +925,11 @@ body[data-simple] [data-avance]{display:none !important}
 }
 .lien:hover{color:var(--ink)}
 
-/* ---------------- Arrivé récemment ---------------- */
-#modaleRecent > .boite{width:min(620px, 100%)}
+/* ---------------- Actualité ----------------
+   Un onglet du volet de lecture, et non plus une boîte : on lit le bilan
+   avec la carte sous les yeux. Le corps défile, le pied reste en vue. */
+#panelActu{padding:0; display:flex; flex-direction:column; overflow:hidden}
+#recentCorps{flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:14px}
 .recent-tuiles.trois{grid-template-columns:repeat(3, 1fr)}
 .recent-tuiles .t .ec{
   display:block; margin-top:3px; font-size:10.5px; font-style:normal; color:var(--ink-muted);
@@ -1147,6 +1166,7 @@ input::placeholder{color:var(--ink-muted)}
 .seg{display:flex; background:var(--surface-2); border:1px solid var(--hairline); border-radius:8px; padding:2px; gap:2px}
 .seg button{flex:1; padding:6px 8px; font-size:12px; font-weight:550; background:none; border:0; border-radius:6px; cursor:pointer; color:var(--ink-2)}
 .seg button[aria-pressed=true]{background:var(--surface); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button:disabled{opacity:.4; cursor:not-allowed}
 
 /* Le mot cherché, retrouvé dans le texte d'une fiche. */
 mark{
@@ -1188,6 +1208,8 @@ mark{
   background:var(--surface); border:1px solid var(--hairline); border-radius:20px; padding:1px 7px;
   font-variant-numeric:tabular-nums;
 }
+.facet.agit{border-color:var(--accent)}
+.facet.agit > summary .badge{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
 .facet-body{border-top:1px solid var(--hairline); background:var(--surface)}
 .facet-tools{display:flex; gap:10px; padding:7px 11px; font-size:11.5px; border-bottom:1px solid var(--hairline)}
 .facet-tools button{background:none; border:0; padding:0; color:var(--accent); cursor:pointer; text-decoration:underline; font-size:11.5px}
@@ -1250,6 +1272,13 @@ canvas.leaflet-heatmap-layer{pointer-events:none !important}
 /* En bas à gauche : les commandes de zoom de Leaflet occupent le coin haut gauche. */
 .map-overlay.bl{bottom:12px; left:10px; flex-direction:column; align-items:flex-start; max-width:min(280px,60%)}
 .map-overlay.tr{top:10px; right:10px}
+/* Sous les deux boutons de zoom de Leaflet, et vêtu comme eux. */
+.map-overlay.zl{top:82px; left:10px}
+.map-overlay.zl .btn{
+  width:34px; height:34px; padding:0; border-radius:4px; background:var(--surface);
+  border:2px solid rgba(0,0,0,.2); background-clip:padding-box; font-size:15px;
+}
+.map-overlay.zl .btn:hover{background:var(--surface-2)}
 .map-overlay.ctr{
   top:50%; left:50%; transform:translate(-50%,-50%);
   width:min(400px, 78%); justify-content:center;
@@ -1359,13 +1388,74 @@ canvas.leaflet-heatmap-layer{pointer-events:none !important}
   background:var(--surface-2); border:1px solid var(--hairline); border-radius:6px; color:var(--ink);
   font-variant-numeric:tabular-nums}
 
-.tabs{display:flex; gap:2px; padding:0 8px; border-bottom:1px solid var(--hairline); flex:0 0 auto; background:var(--surface)}
+.tabs{display:flex; gap:2px; padding:0 8px; border-bottom:1px solid var(--hairline); flex:0 0 auto; background:var(--surface);
+  overflow-x:auto; scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
 .tabs button{
   padding:9px 11px; background:none; border:0; border-bottom:2px solid transparent;
   font-size:12.5px; font-weight:600; color:var(--ink-muted); cursor:pointer;
+  white-space:nowrap; flex:0 0 auto;
 }
 .tabs button[aria-selected=true]{color:var(--ink); border-bottom-color:var(--accent)}
+.tabs button .n{
+  display:inline-block; min-width:17px; padding:0 4px; margin-left:5px;
+  border-radius:9px; background:var(--accent); color:var(--accent-ink);
+  font-size:10.5px; line-height:17px; font-weight:700; text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.tabs #closeDash{position:sticky; right:0; background:var(--surface); flex:0 0 auto}
 .tabpanel[hidden]{display:none}
+
+/* Sans registre, les quatre onglets n'ont rien à dire : un seul écran dit
+   par où commencer. */
+#dock[data-vide] .tabpanel{display:none !important}
+#dock[data-vide] .tabs [role=tab]{display:none}
+#dock:not([data-vide]) #accueil{display:none}
+.depart{max-width:320px; margin:26px auto 0}
+.depart h2{
+  font:700 19px/1.2 "Barlow Condensed", system-ui, sans-serif;
+  letter-spacing:.02em; text-transform:uppercase; margin-bottom:12px;
+}
+.depart ol{margin:0 0 16px 20px; font-size:13.5px; line-height:1.55; color:var(--ink-2)}
+.depart ol li{margin-bottom:6px}
+.depart .sous{font-size:12px; color:var(--ink-muted); margin-top:16px; line-height:1.55}
+
+/* Ce que l'index vient de désigner : un liseré qui bat deux fois, puis s'efface. */
+.repere{outline:3px solid var(--accent) !important; outline-offset:3px; border-radius:6px;
+  animation:repere 1.3s ease-in-out 2}
+@keyframes repere{50%{outline-color:transparent}}
+.aide-l:disabled{opacity:.4; cursor:not-allowed}
+.aide-l:disabled:hover{background:none}
+
+/* ---------------- Où trouver quoi ----------------
+   Tout ce que fait l'outil, rangé par intention. Chaque ligne y mène. */
+#modaleAide > .boite{width:min(780px, 100%)}
+.aide-niveau{
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px;
+  padding:10px 12px; border:1px solid var(--hairline); border-radius:var(--radius);
+  background:var(--surface-2); font-size:12.5px; color:var(--ink-2);
+}
+.aide-niveau .seg{flex:0 0 auto}
+.aide-niveau .seg button{padding:5px 12px}
+.aide-niveau p{flex:1 1 220px; margin:0; line-height:1.45}
+.aide-grille{columns:2; column-gap:22px}
+.aide-g{break-inside:avoid; margin-bottom:16px}
+.aide-g h3{
+  font:600 12px/1.2 "Barlow Condensed", system-ui, sans-serif;
+  letter-spacing:.07em; text-transform:uppercase; color:var(--ink-muted);
+  margin:0 0 4px; padding-bottom:5px; border-bottom:1px solid var(--hairline);
+}
+.aide-l{
+  display:block; width:100%; text-align:left; padding:6px 6px; border:0; border-radius:6px;
+  background:none; font:inherit; color:var(--ink); cursor:pointer;
+}
+.aide-l:hover{background:var(--surface-2)}
+.aide-l b{display:block; font-size:13px; font-weight:600}
+.aide-l span{display:block; font-size:11.5px; color:var(--ink-muted); line-height:1.4}
+.aide-l i{font-style:normal; font-size:10px; font-weight:600; letter-spacing:.04em;
+  color:var(--ink-muted); border:1px solid var(--hairline); border-radius:4px;
+  padding:0 4px; margin-left:6px; vertical-align:1px; text-transform:uppercase}
+@media (max-width:700px){ .aide-grille{columns:1} }
 
 .emptystate{color:var(--ink-muted); font-size:12.5px; text-align:center; padding:24px 10px}
 
@@ -1417,6 +1507,12 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
   #dock{position:static;width:auto;border:0;overflow:visible}
   .pane-body{overflow:visible;padding:0}
   .tabpanel[hidden]{display:none !important}
+  /* L'Actualité défile dans son propre cadre : sur papier il doit s'ouvrir,
+     sinon le bilan serait coupé à la hauteur de l'écran. Ses commandes, elles,
+     n'ont rien à faire sur une feuille. */
+  #panelActu{display:block; overflow:visible}
+  #recentCorps{overflow:visible; padding:0}
+  .pied-recent, .act-actions, .recent-seg, #accueil{display:none !important}
   body{background:#fff;color:#000;overflow:visible}
   .prio,.kpi,.inc,.notice{break-inside:avoid}
   .facet,.row,.chartwrap{display:none !important}
@@ -1478,24 +1574,32 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
   #carteReglages .seg{display:none}
   #popCarte .only-etroit{display:flex !important}
   #popCarte{right:0; width:220px}
+  /* Ici la roue est le seul chemin vers les modes de la carte : elle reste
+     même en simple. Ce sont ses réglages fins qui se replient. */
+  body[data-simple] #btnPopCarte[data-avance]{display:inline-flex !important}
+  body[data-simple] #popCarte .only-etroit{margin-bottom:0 !important}
 }
 @media (max-width:1180px){
-  :root{--dock-w:320px; --sidebar-w:300px}
+  :root{--dock-w:366px; --sidebar-w:290px}
+  .tabs button{padding:9px 8px}
 }
 @media (max-width:1000px){
-  .app{
+  .app, .app.side-hidden, .app.dock-hidden, .app.side-hidden.dock-hidden{
     grid-template-columns:minmax(0,1fr);
     grid-template-rows:auto minmax(0,1fr);
     grid-template-areas:"top" "map";
   }
   #topbar{gap:7px; padding:0 8px}
   #topbar .btn{flex:0 0 auto; white-space:nowrap}
-  #topbar .marque,#topbar .sep{display:none}
-  #btnDonnees{max-width:none; flex:1 1 auto}
-  #topbar #qText{display:none}
-  /* La barre du bas porte déjà « Critères » : le garder en haut ferait
-     doublon, et c'est lui qui faisait déborder la barre. */
-  #topbar #btnFiltres{display:none}
+  #topbar .marque,#topbar .pousse{display:none}
+  /* Le compte se lit dans la barre du bas ; ici, le mot et la pastille. */
+  #btnDonnees{flex:0 0 auto; padding:6px 6px}
+  #btnDonnees .lbl{display:none}
+  #topbar #qText{flex:1 1 auto; min-width:70px}
+  /* La barre du bas porte déjà « Filtrer » : le garder en haut ferait
+     doublon, et c'est lui qui faisait déborder la barre. Le niveau de
+     détail, lui, se règle dans « ? ». */
+  #topbar #btnFiltres,#topbar #segNiveau{display:none}
   .modale{padding:0; align-items:stretch}
   .modale > .boite{width:100%; max-height:none; border-radius:0; border:0}
   .only-mobile{display:inline-flex !important}
@@ -1505,10 +1609,19 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
     position:fixed; top:var(--toph); bottom:var(--barh); width:min(360px,88vw); z-index:1200;
     box-shadow:var(--shadow); transition:transform .22s ease;
   }
+  /* Fermé, un tiroir est hors de l'écran : il sort aussi de la tabulation,
+     une fois la glissière achevée. Ouvert, il l'emporte sur l'état replié de
+     la grille large, qui ne vaut rien ici. */
+  #sidebar,#dock{
+    visibility:hidden;
+    transition:transform .22s ease, visibility 0s linear .22s;
+  }
   #sidebar{left:0; transform:translateX(-101%)}
   #dock{right:0; transform:translateX(101%)}
-  body[data-drawer="filters"] #sidebar{transform:none}
-  body[data-drawer="dash"] #dock{transform:none}
+  body[data-drawer="filters"] .app #sidebar,
+  body[data-drawer="dash"] .app #dock{
+    transform:none; visibility:visible; transition:transform .22s ease;
+  }
   #scrim{
     display:block; position:fixed; left:0; right:0; top:var(--toph); bottom:var(--barh);
     background:rgba(0,0,0,.4); z-index:1100;
@@ -1534,74 +1647,75 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
 </head>
 <body>
 
-<div class="app" id="app">
+<div class="app side-hidden" id="app">
 
   <!-- ================= Barre haute =================
-       L'état du registre, la recherche, et les deux seules commandes dont on
-       se sert à chaque fois : restreindre, et sortir un document. -->
+       Les outils, et rien d'autre : ce qui est chargé, chercher, filtrer,
+       exporter. Ce qu'on lit vit à droite, dans les onglets ; ce qu'on voit,
+       sur la carte. Chaque chose n'a qu'une place. -->
   <header id="topbar">
     <span class="marque">Visu-Incidents</span>
 
     <button id="btnDonnees" aria-haspopup="dialog"
-            title="Registre, annuaire, suivi des relances">
+            title="Charger ou remplacer le registre, le texte des fiches, l'annuaire">
+      <span class="mot">Données</span>
       <span class="dot" id="dotTop"></span>
       <span class="lbl" id="lblRegistre">Aucun registre</span>
-      <span aria-hidden="true" style="opacity:.6">⌄</span>
     </button>
 
     <span class="pousse"></span>
 
-    <input type="search" id="qText" placeholder="Rechercher : établissement, commune, risque, n° 482, ou un mot de la fiche…"
-           aria-label="Recherche libre">
+    <!-- Une seule recherche : elle filtre la vue, et propose les
+         établissements pour y aller directement. -->
+    <input type="search" id="qText" list="etabList"
+           placeholder="Chercher un établissement, une commune, un n° de fiche, un mot…"
+           aria-label="Chercher un établissement, une commune, un numéro de fiche ou un mot">
+    <datalist id="etabList"></datalist>
 
-    <span class="sep"></span>
+    <span class="pousse"></span>
 
-    <button class="btn" id="btnRecent" aria-haspopup="dialog"
-            title="Ce qui est arrivé ces dernières semaines">Actualité<span class="n" id="nRecent" hidden>0</span></button>
-    <button class="btn" id="btnFiltres" aria-expanded="true" aria-controls="sidebar"
-            title="Afficher ou masquer les critères">Critères<span class="n" id="nFiltres" hidden>0</span></button>
-    <button class="btn primaire" id="btnExporter" aria-haspopup="dialog">Exporter…</button>
+    <button class="btn" id="btnFiltres" aria-expanded="false" aria-controls="sidebar"
+            title="Restreindre la vue : période, état, risque, département…">Filtrer<span class="n" id="nFiltres" hidden>0</span></button>
+    <button class="btn" id="btnExporter" aria-haspopup="dialog"
+            title="Rapport, article, tableur, image de la carte">Exporter</button>
     <button class="btn primaire" id="majDispo" hidden>Nouvelle version · Recharger</button>
-    <button class="btn" id="btnSimple" aria-pressed="false"
-            title="Masquer les réglages fins, ne garder que la lecture">Simplifié</button>
-    <button class="btn icon" id="btnTheme" title="Basculer clair / sombre" aria-label="Basculer clair / sombre">◐</button>
+
+    <div class="seg" id="segNiveau" role="group" aria-label="Niveau de détail de l'interface">
+      <button data-niveau="simple" aria-pressed="true"
+              title="L'essentiel : rien n'est supprimé, les réglages fins sont repliés">Simple</button>
+      <button data-niveau="complet" aria-pressed="false"
+              title="Tous les réglages, partout">Complet</button>
+    </div>
+    <button class="btn icon" id="btnAide" aria-haspopup="dialog"
+            title="Où trouver quoi : tout ce que fait l'outil" aria-label="Où trouver quoi : tout ce que fait l'outil">?</button>
+    <button class="btn icon" id="btnTheme" data-avance title="Basculer clair / sombre" aria-label="Basculer clair / sombre">◐</button>
   </header>
 
-  <!-- ================= Panneau gauche : les critères ================= -->
-  <aside class="pane" id="sidebar" aria-label="Critères">
+  <!-- ================= Panneau gauche : filtrer =================
+       Replié tant qu'on ne le demande pas : on commence par regarder, on
+       restreint ensuite. La période vient d'abord, c'est le filtre de tous
+       les jours. -->
+  <aside class="pane" id="sidebar" aria-label="Filtrer">
     <div class="pane-head">
       <div style="flex:1;min-width:0">
-        <h1>Critères</h1>
+        <h1>Filtrer</h1>
         <div class="sub" id="subCriteres">Aucun filtre actif</div>
       </div>
-      <button class="btn icon" id="closeFilters" title="Masquer les critères" aria-label="Masquer les critères">✕</button>
+      <button class="btn icon" id="closeFilters" title="Replier les filtres" aria-label="Replier les filtres">✕</button>
     </div>
 
     <div class="pane-body">
 
-      <section class="group" id="filtersGroup">
-        <input type="search" id="qEtab" list="etabList" placeholder="Aller à un établissement…" aria-label="Aller à un établissement">
-        <datalist id="etabList"></datalist>
-
-        <div style="margin-top:10px">
-          <label class="check"><input type="checkbox" id="chkOpenOnly"> Signalements non clos uniquement</label>
-          <label class="check" data-avance><input type="checkbox" id="chkWithZero"> Afficher aussi les établissements sans signalement</label>
-        </div>
-
-        <div id="facets" style="margin-top:10px"></div>
-
-        <button class="btn wide" id="btnResetFilters" style="margin-top:4px">Réinitialiser les critères</button>
-      </section>
-
       <!-- Période -->
       <section class="group">
         <h2>Période</h2>
-        <label class="check" data-avance><input type="checkbox" id="chkTime"> Restreindre à une période</label>
-        <div class="row" id="raccourcisPeriode" style="margin:2px 0 9px">
-          <button class="btn sm" data-dern="1" style="flex:1">Dernier mois</button>
-          <button class="btn sm" data-dern="2" style="flex:1">2 mois</button>
-          <button class="btn sm" data-dern="3" style="flex:1">3 mois</button>
+        <div class="seg" id="raccourcisPeriode" role="group" aria-label="Période" style="margin:2px 0 9px">
+          <button data-dern="0" aria-pressed="true">Tout</button>
+          <button data-dern="1" aria-pressed="false">Dernier mois</button>
+          <button data-dern="2" aria-pressed="false">2 mois</button>
+          <button data-dern="3" aria-pressed="false">3 mois</button>
         </div>
+        <label class="check" data-avance><input type="checkbox" id="chkTime"> Restreindre à une période</label>
         <div class="timeline" id="timeline" aria-disabled="true" data-avance>
           <div class="bounds"><span>De <b id="lblFrom">—</b></span><span>à <b id="lblTo">—</b></span></div>
           <input type="range" id="rgFrom" min="0" max="0" value="0" step="1" aria-label="Mois de début">
@@ -1617,6 +1731,21 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
         </div>
         <p class="note" id="avisAvantAxe" data-avance hidden
            style="font-size:11.5px;color:var(--ink-muted);margin-top:8px"></p>
+      </section>
+
+      <section class="group" id="filtersGroup">
+        <h2>Signalements</h2>
+        <label class="check"><input type="checkbox" id="chkOpenOnly"> Seulement les non clos</label>
+        <label class="check" data-avance><input type="checkbox" id="chkWithZero"> Afficher aussi les établissements sans signalement</label>
+
+        <div id="facets" style="margin-top:10px"></div>
+
+        <button class="btn wide" id="btnResetFilters" style="margin-top:4px">Retirer tous les filtres</button>
+        <!-- En simple, quatre critères sont repliés : le dire, et donner la porte. -->
+        <p class="plus-de" data-simple-seul>
+          <button class="lien" type="button" data-niveau-vers="complet">Voir tous les critères</button>
+          — risque détaillé, circonscription, type d'établissement, mois à la main.
+        </p>
       </section>
 
     </div>
@@ -1647,21 +1776,29 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
       <div class="puces" id="puces"></div>
     </div>
 
+    <!-- Recadrer se range sous le zoom : c'est là qu'on le cherche. -->
+    <div class="map-overlay zl">
+      <button class="btn icon" id="btnFit" title="Recadrer la carte sur les résultats" aria-label="Recadrer la carte sur les résultats">⤢</button>
+    </div>
+
     <!-- Les réglages de la carte sont posés sur la carte : on voit ce qu'on
          change au moment où on le change. -->
     <div class="map-overlay tr">
       <div id="carteReglages">
         <div class="seg" role="group" aria-label="Mode d'affichage">
-          <button id="vwCluster" aria-pressed="true">Groupes</button>
-          <button id="vwPoints" aria-pressed="false">Points</button>
-          <button id="vwHeat" aria-pressed="false">Densité</button>
-          <button id="vwUrgence" aria-pressed="false">Urgence</button>
+          <button id="vwCluster" aria-pressed="true"
+                  title="Les établissements proches sont regroupés, avec leur total">Groupes</button>
+          <button id="vwPoints" aria-pressed="false"
+                  title="Un point par établissement, plus foncé quand il est plus signalé">Points</button>
+          <button id="vwHeat" aria-pressed="false"
+                  title="Les zones où les signalements se concentrent">Densité</button>
+          <button id="vwUrgence" aria-pressed="false"
+                  title="Chaque établissement coloré selon l'urgence de son traitement">Urgence</button>
         </div>
         <button class="btn icon" id="btnPopCarte" data-avance aria-expanded="false" aria-controls="popCarte"
                 title="Autres réglages de la carte" aria-label="Autres réglages de la carte">⚙</button>
       </div>
-      <button class="btn icon" id="btnFit" title="Recadrer sur les résultats" aria-label="Recadrer sur les résultats">⤢</button>
-      <button class="btn icon" id="openDash" title="Afficher la synthèse" aria-label="Afficher la synthèse">▤</button>
+      <button class="btn icon" id="openDash" title="Afficher ou masquer le volet de lecture" aria-label="Afficher ou masquer le volet de lecture">▤</button>
 
       <div id="popCarte" hidden>
         <div class="seg only-etroit" role="group" aria-label="Mode d'affichage" style="margin-bottom:8px">
@@ -1670,7 +1807,7 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
           <button data-vue="heat">Densité</button>
           <button data-vue="urgence">Urgence</button>
         </div>
-        <div class="maille">
+        <div class="maille" data-avance>
           <label for="selMaille" style="font-size:12px;color:var(--ink-2);white-space:nowrap">Regrouper par</label>
           <select id="selMaille">
             <option value="etab">Établissement</option>
@@ -1679,24 +1816,56 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
             <option value="dept">Département</option>
           </select>
         </div>
-        <label class="check"><input type="checkbox" id="chkTaux">
+        <label class="check" data-avance><input type="checkbox" id="chkTaux">
           Rapporter au nombre d'établissements</label>
-        <label class="check"><input type="checkbox" id="chkDimTiles"> Atténuer le fond de carte</label>
+        <label class="check" data-avance><input type="checkbox" id="chkDimTiles"> Atténuer le fond de carte</label>
       </div>
     </div>
   </div>
 
-  <!-- ================= Panneau droit : synthèse & fiche ================= -->
-  <aside class="pane" id="dock" aria-label="Synthèse">
+  <!-- ================= Panneau droit : la lecture =================
+       Tout ce qui se lit est ici, et seulement ici. Quatre onglets, quatre
+       questions : quoi de neuf, par quoi commencer, combien, et où en est tel
+       établissement. -->
+  <aside class="pane" id="dock" aria-label="Lecture">
     <div class="tabs" role="tablist">
-      <button id="tabSynth" role="tab" aria-selected="true" aria-controls="panelSynth">Synthèse</button>
-      <button id="tabPrio" role="tab" aria-selected="false" aria-controls="panelPrio">Priorités</button>
-      <button id="tabEtab" role="tab" aria-selected="false" aria-controls="panelEtab">Établissement</button>
-      <button class="btn icon only-mobile" id="closeDash" style="margin-left:auto;align-self:center" title="Fermer" aria-label="Fermer la synthèse">✕</button>
+      <button id="tabActu" role="tab" aria-selected="true" aria-controls="panelActu"
+              title="Ce qui est arrivé ces dernières semaines">Actualité<span class="n" id="nRecent" hidden>0</span></button>
+      <button id="tabPrio" role="tab" aria-selected="false" aria-controls="panelPrio"
+              title="Les établissements à traiter d'abord">Priorités</button>
+      <button id="tabSynth" role="tab" aria-selected="false" aria-controls="panelSynth"
+              title="Les chiffres de la vue en cours">Synthèse</button>
+      <button id="tabEtab" role="tab" aria-selected="false" aria-controls="panelEtab"
+              title="La fiche de l'établissement choisi">Établissement</button>
+      <button class="btn icon only-mobile" id="closeDash" style="margin-left:auto;align-self:center" title="Fermer" aria-label="Fermer le volet de lecture">✕</button>
     </div>
 
-    <div class="pane-body tabpanel" id="panelSynth" role="tabpanel" aria-labelledby="tabSynth">
-      <div id="synthEmpty" class="emptystate">Chargez les deux fichiers CSV pour afficher la synthèse.</div>
+    <!-- Tant qu'aucun registre n'est chargé, les quatre onglets disent la
+         même chose : par où commencer. -->
+    <div class="pane-body" id="accueil">
+      <div class="depart">
+        <h2>Pour commencer</h2>
+        <ol>
+          <li>Depuis le portail, exportez le registre au format CSV.</li>
+          <li>Chargez-le ici — il reste dans ce navigateur, rien n'est envoyé.</li>
+        </ol>
+        <button class="btn primaire wide" id="btnDepart">Charger le registre…</button>
+        <button class="btn wide" id="btnDepartDemo" style="margin-top:8px">Essayer avec un exemple</button>
+        <p class="sous">Ensuite : la carte à gauche, la lecture ici, les outils en haut.
+          Le bouton <b>?</b> liste tout ce que fait l'outil.</p>
+      </div>
+    </div>
+
+    <div class="pane-body tabpanel" id="panelActu" role="tabpanel" aria-labelledby="tabActu">
+      <div id="recentCorps"></div>
+      <div class="pied-recent">
+        <button class="btn sm" id="btnHalo" style="flex:1">Entourer sur la carte</button>
+        <button class="btn sm" id="btnMoisRecents" style="flex:1" data-avance>Ne garder que ces mois</button>
+      </div>
+    </div>
+
+    <div class="pane-body tabpanel" id="panelSynth" role="tabpanel" aria-labelledby="tabSynth" hidden>
+      <div id="synthEmpty" class="emptystate">Chargez le registre pour afficher la synthèse.</div>
 
       <div id="synthContent" hidden>
         <div id="quoiDeNeuf" hidden></div>
@@ -1909,10 +2078,7 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
           </button>
           <p class="note" id="standaloneHint" style="font-size:11.5px;color:var(--ink-muted);margin-top:6px"></p>
           <hr style="border:0;border-top:1px solid var(--hairline);margin:12px 0">
-          <div class="row wrap">
-            <button class="btn sm" id="btnForget">Oublier les fichiers</button>
-            <button class="btn sm" id="btnDemo" title="Charger un petit jeu de démonstration">Démonstration</button>
-          </div>
+          <button class="btn sm wide" id="btnDemo" title="Charger un petit jeu de démonstration">Démonstration</button>
         </div>
       </details>
 
@@ -1920,6 +2086,8 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
         Tout se passe dans le navigateur : aucune donnée n'est envoyée sur un serveur.
         Les fichiers sont conservés en local pour les retrouver à la prochaine ouverture.
       </p>
+      <!-- Effacer du nominatif n'est pas un réglage fin : toujours à portée. -->
+      <button class="btn sm wide" id="btnForget" style="margin-top:8px">Oublier les fichiers</button>
       <p class="note" style="font-size:11.5px;color:var(--ink-muted);margin-top:8px">
         Version du <b id="lblVersion">—</b>.
       </p>
@@ -1937,7 +2105,7 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
     <div class="corps">
 
       <p class="notice" style="margin:0 0 12px" id="perimetreExport">
-        L'export reprend exactement ce qui est affiché : mêmes critères, même période.
+        L'export reprend exactement ce qui est affiché : mêmes filtres, même période.
       </p>
 
       <div class="sortie">
@@ -1982,7 +2150,13 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
           <span id="lblTousEtabsOpt">Tous, pas seulement les 8 premiers</span></label>
         <label class="check"><input type="checkbox" data-opt="aCompleter">
           Passages « à compléter » dans l'article</label>
-        <hr style="border:0;border-top:1px solid var(--hairline);margin:10px 0">
+      </section>
+
+      <!-- Ce qui touche aux noms n'est pas un réglage fin : masquer les
+           déclarants et joindre du nominatif se décident à chaque export,
+           quel que soit le niveau de détail de l'interface. -->
+      <section class="group" style="margin-top:18px">
+        <h2>Noms et détail</h2>
         <label class="check"><input type="checkbox" id="chkAnonyme">
           Masquer les noms des déclarants</label>
         <label class="check"><input type="checkbox" id="chkDetail">
@@ -1998,17 +2172,26 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
   </div>
 </div>
 
-<!-- ================= Arrivé récemment ================= -->
-<div class="modale" id="modaleRecent" role="dialog" aria-modal="true" aria-labelledby="ttlRecent">
+<!-- ================= Où trouver quoi =================
+     L'index de l'outil : chaque fonction y figure, rangée par intention, et
+     chaque ligne y mène. Rempli par le script, pour ne jamais diverger de ce
+     qui existe réellement. -->
+<div class="modale" id="modaleAide" role="dialog" aria-modal="true" aria-labelledby="ttlAide">
   <div class="boite">
     <div class="tete">
-      <h2 id="ttlRecent">Actualité</h2>
+      <h2 id="ttlAide">Où trouver quoi</h2>
       <button class="btn icon" data-fermer title="Fermer" aria-label="Fermer">✕</button>
     </div>
-    <div class="corps" id="recentCorps"></div>
-    <div class="pied-recent">
-      <button class="btn" id="btnHalo" style="flex:1">Entourer sur la carte</button>
-      <button class="btn" id="btnMoisRecents" style="flex:1">Ne garder que ces mois</button>
+    <div class="corps">
+      <div class="aide-niveau">
+        <div class="seg" id="segNiveauAide" role="group" aria-label="Niveau de détail de l'interface">
+          <button data-niveau="simple" aria-pressed="true">Simple</button>
+          <button data-niveau="complet" aria-pressed="false">Complet</button>
+        </div>
+        <p><b>Simple</b> replie les réglages fins ; <b>Complet</b> les montre tous.
+          Rien n'est supprimé ni désactivé : un filtre replié garde sa valeur.</p>
+      </div>
+      <div class="aide-grille" id="aideListe"></div>
     </div>
   </div>
 </div>
@@ -2034,9 +2217,9 @@ textarea.note-etab{width:100%;min-height:56px;resize:vertical;padding:8px 10px;f
 </div>
 
 <nav id="mobilebar" aria-label="Navigation">
-  <button id="mbFilters"><span class="n" id="mbFilterCount">0</span>Critères</button>
+  <button id="mbFilters"><span class="n" id="mbFilterCount">0</span>Filtrer</button>
   <button id="mbMap">Carte</button>
-  <button id="mbDash"><span class="n" id="mbSignalCount">0</span>Synthèse</button>
+  <button id="mbDash"><span class="n" id="mbSignalCount">0</span>Lire</button>
 </nav>
 
 <script>
@@ -2983,7 +3166,7 @@ const declarant = (nom) => (anonyme() ? (nom ? 'déclarant masqué' : '') : (nom
    choses : dire quelle version on utilise, et repérer qu'une plus récente est
    en ligne — un navigateur garde volontiers l'ancienne page en cache, et l'on
    croit alors tester une correction qu'on n'a pas. */
-const VERSION = '2026-11-24 09:23';
+const VERSION = '2026-12-02 12:56';
 
 /**
  * Compare la version chargée à celle du serveur.
@@ -3522,7 +3705,7 @@ function renderVide() {
   if (num) {
     const existe = state.incidents.some((i) => String(i.number || '').trim() === num);
     html = existe
-      ? `<p>Le signalement <b>n° ${esc(num)}</b> existe, mais vos autres critères l'écartent.</p>`
+      ? `<p>Le signalement <b>n° ${esc(num)}</b> existe, mais vos autres filtres l'écartent.</p>`
         + bouton('seule', 'Ne garder que cette recherche')
       : `<p>Aucun signalement <b>n° ${esc(num)}</b> dans ce registre.</p>`;
   } else if (q) {
@@ -3532,7 +3715,7 @@ function renderVide() {
     if (avec.length) {
       html = `<p><b>${fmtInt(avec.length)} établissement${avec.length > 1 ? 's' : ''}</b>
         correspond${avec.length > 1 ? 'ent' : ''} à « ${esc(brut)} » et port${avec.length > 1 ? 'ent' : 'e'}
-        des signalements, mais vos autres critères les écartent.</p>`
+        des signalements, mais vos autres filtres les écartent.</p>`
         + bouton('seule', 'Ne garder que cette recherche');
     } else if (lieux.length) {
       const l = lieux[0];
@@ -3545,8 +3728,8 @@ function renderVide() {
         l'annuaire, ni une commune, ni un risque.</p>` + sansTexte;
     }
   } else {
-    html = '<p>Aucun signalement ne correspond aux critères en cours.</p>'
-      + bouton('tout', 'Réinitialiser les critères');
+    html = '<p>Aucun signalement ne correspond aux filtres en cours.</p>'
+      + bouton('tout', 'Retirer tous les filtres');
   }
 
   carte.innerHTML = html;
@@ -4521,8 +4704,7 @@ async function avecApparenceClaire(action) {
   const dim = document.body.classList.contains('tiles-dim');
   // L'onglet visible compte : dans un panneau masqué, la toile du graphique
   // mesure zéro pixel et l'image produite est inexploitable.
-  const ongletAvant = $('#tabPrio').getAttribute('aria-selected') === 'true' ? 'prio'
-    : $('#tabEtab').getAttribute('aria-selected') === 'true' ? 'etab' : 'synth';
+  const ongletAvant = ongletCourant();
 
   document.documentElement.setAttribute('data-theme', 'light');
   document.body.classList.remove('tiles-dim');
@@ -5590,9 +5772,19 @@ function renderPuces() {
     puces.push({ k: 'facet:' + key, l: label,
       v: sel.size === 1 ? [...sel][0] : `${fmtInt(sel.size)} sur ${fmtInt(facette.values.size)}` });
   }
+  /* Trois réglages changent la vue sans être des filtres, et se replient au
+     niveau Simple. Un réglage replié qui agit encore doit rester lisible et
+     réversible : sans cela on regarderait une carte par commune, ou semée
+     d'établissements sans signalement, sans savoir pourquoi ni comment en
+     sortir. */
+  if (f.withZero) puces.push({ k: 'zero', l: 'Sans signalement', v: 'affichés aussi' });
+  if (state.maille !== 'etab' && MAILLES[state.maille]) {
+    puces.push({ k: 'maille', l: 'Regroupé par', v: MAILLES[state.maille].label.toLowerCase() });
+    if (state.taux) puces.push({ k: 'taux', l: 'Rapporté', v: "au nombre d'établissements" });
+  }
 
   hote.innerHTML = puces.map((p) => `
-    <button type="button" class="puce" data-puce="${esc(p.k)}" title="Retirer ce filtre">
+    <button type="button" class="puce" data-puce="${esc(p.k)}" title="Retirer">
       ${esc(p.l)} · <b>${esc(p.v)}</b><i aria-hidden="true">×</i>
       <span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden">Retirer</span>
     </button>`).join('');
@@ -5605,6 +5797,9 @@ function retirerPuce(cle) {
   else if (cle === 'open') { f.openOnly = false; $('#chkOpenOnly').checked = false; }
   else if (cle === 'month') f.month = null;
   else if (cle === 'time') { f.timeOn = false; $('#chkTime').checked = false; renderTimeline(); }
+  else if (cle === 'zero') { f.withZero = false; $('#chkWithZero').checked = false; }
+  else if (cle === 'maille') { state.maille = 'etab'; Prefs.set('maille', 'etab'); $('#selMaille').value = 'etab'; }
+  else if (cle === 'taux') { state.taux = false; Prefs.set('taux', false); $('#chkTaux').checked = false; }
   else if (cle.startsWith('facet:')) {
     const k = cle.slice(6);
     f.selected[k] = new Set(state.facets[k].values.keys());
@@ -5672,6 +5867,13 @@ function brancherSelectionGraphique(cles) {
 }
 
 /* ------------------------------ Fiche établissement ------------------------------ */
+
+/** Ouvre la fiche d'un établissement et centre la carte sur lui. */
+function allerAEtablissement(uai) {
+  showEtab(uai);
+  const et = state.etabs.get(uai);
+  if (et && et.lat != null && et.lon != null) map.setView([et.lat, et.lon], 15);
+}
 
 function showEtab(uai) {
   state.selectedUai = uai;
@@ -5885,8 +6087,12 @@ function renderFacets() {
         <span class="txt" title="${esc(value)}">${esc(value)}</span>
         <span class="n">${fmtInt(n)}</span>
       </label>`).join('');
-    return `<details class="facet" data-key="${esc(key)}"${avance ? ' data-avance' : ''} ${open ? 'open' : ''}>
-      <summary>${esc(label)}<span class="badge">${sel.size}/${facet.values.size}</span></summary>
+    // Le registre n'est un réglage fin que tant qu'il n'y en a qu'un : dès
+    // qu'un second paraît — une annexe, un registre des dangers graves —,
+    // les départager devient un geste de tous les jours.
+    const replie = avance && !(key === 'registre' && facet.values.size > 1);
+    return `<details class="facet" data-key="${esc(key)}"${replie ? ' data-avance' : ''} ${open ? 'open' : ''}>
+      <summary>${esc(label)}<span class="badge">${esc(pastilleFacette(key))}</span></summary>
       <div class="facet-body">
         <div class="facet-tools">
           <button data-all="${esc(key)}">Tout</button>
@@ -5917,11 +6123,21 @@ function renderFacets() {
   }));
 }
 
+/** « tous » tant que rien n'est écarté ; « 2 sur 4 » dès qu'un critère agit. */
+function pastilleFacette(key) {
+  const n = state.filters.selected[key].size;
+  const total = state.facets[key].values.size;
+  return n >= total ? 'tous' : `${n} sur ${total}`;
+}
+
 function updateFacetBadges() {
   $$('#facets details.facet').forEach((d) => {
     const key = d.dataset.key;
     const badge = $('.badge', d);
-    if (badge) badge.textContent = `${state.filters.selected[key].size}/${state.facets[key].values.size}`;
+    if (!badge) return;
+    badge.textContent = pastilleFacette(key);
+    // Un critère qui agit se voit sans l'ouvrir.
+    d.classList.toggle('agit', state.filters.selected[key].size < state.facets[key].values.size);
   });
 }
 
@@ -5950,6 +6166,28 @@ function activeFilterCount() {
 
 /* ---------------------------- Interface : période ---------------------------- */
 
+/**
+ * Dit lequel des raccourcis de période est en vigueur.
+ *
+ * « Tout » quand rien ne restreint le temps ; l'un des trois autres quand la
+ * période va bien jusqu'au dernier mois du registre. Une plage réglée à la
+ * main n'en allume aucun : c'est exact, aucun ne la décrit.
+ */
+function syncRaccourcisPeriode() {
+  const f = state.filters;
+  const dernier = state.months.length - 1;
+  const a = Math.min(f.from, f.to), b = Math.max(f.from, f.to);
+  $$('#raccourcisPeriode [data-dern]').forEach((bouton) => {
+    const n = +bouton.dataset.dern;
+    // Un raccourci n'a de sens que s'il reste assez de mois.
+    bouton.disabled = n > 0 && state.months.length < n;
+    const actif = n === 0
+      ? !f.timeOn && !f.month
+      : !!f.timeOn && !f.month && dernier >= 0 && b === dernier && a === Math.max(0, dernier - (n - 1));
+    bouton.setAttribute('aria-pressed', String(actif));
+  });
+}
+
 function renderTimeline() {
   const on = state.filters.timeOn;
   const tl = $('#timeline');
@@ -5962,10 +6200,7 @@ function renderTimeline() {
   $('#lblFrom').textContent = state.months.length ? MONTH_FMT.format(monthDate(state.months[+from.value])) : '—';
   $('#lblTo').textContent = state.months.length ? MONTH_FMT.format(monthDate(state.months[+to.value])) : '—';
 
-  // Les boutons de raccourci n'ont de sens que s'il reste assez de mois.
-  $$('#raccourcisPeriode [data-dern]').forEach((b) => {
-    b.disabled = state.months.length < +b.dataset.dern;
-  });
+  syncRaccourcisPeriode();
 
   const avis = $('#avisAvantAxe');
   if (state.avantAxe) {
@@ -6017,6 +6252,18 @@ const estEtroit = () => window.matchMedia(ETROIT).matches;
 function openDrawer(name) { document.body.dataset.drawer = name; syncMobileBar(); }
 function closeDrawer() { delete document.body.dataset.drawer; syncMobileBar(); }
 
+/**
+ * Dégage la carte quand un geste vient d'y changer quelque chose.
+ *
+ * Au large elle est déjà sous les yeux, à côté du volet de lecture. À
+ * l'étroit le volet la recouvre : on le referme, sinon le geste semblerait
+ * n'avoir rien fait.
+ */
+function montrerLaCarte() { if (estEtroit()) closeDrawer(); }
+
+/** Vrai dès que l'utilisateur a choisi un onglet : on ne le déplace plus. */
+let ongletChoisi = false;
+
 function syncMobileBar() {
   const d = document.body.dataset.drawer || 'map';
   const map = { filters: '#mbFilters', dash: '#mbDash', map: '#mbMap' };
@@ -6024,11 +6271,13 @@ function syncMobileBar() {
 }
 
 /**
- * Montre ou cache le panneau des critères.
+ * Montre ou cache le volet des filtres.
  *
- * Au large il se replie sur place et la carte prend la place ; à l'étroit il
- * devient un tiroir. Le bouton de la barre haute dit lequel des deux est en
- * cours, pour que l'état soit lisible sans compter les pixels.
+ * Il est replié tant qu'on ne le demande pas : on commence par regarder, on
+ * restreint ensuite. Au large il s'ouvre sur place et la carte lui cède la
+ * place ; à l'étroit il devient un tiroir. Le bouton de la barre haute dit
+ * s'il est ouvert, et la pastille combien de filtres agissent — on doit
+ * pouvoir le savoir sans l'ouvrir.
  */
 function basculerCriteres(force) {
   if (estEtroit()) {
@@ -6039,10 +6288,30 @@ function basculerCriteres(force) {
     const app = $('#app');
     const veut = force === undefined ? app.classList.contains('side-hidden') : force;
     app.classList.toggle('side-hidden', !veut);
-    Prefs.set('criteresCaches', !veut);
+    Prefs.set('filtresOuverts', veut);
     setTimeout(() => map && map.invalidateSize(), 250);
   }
   syncCriteres();
+}
+
+/**
+ * Règle le niveau de détail de l'interface.
+ *
+ * Simple par défaut. On masque, on ne désactive pas : un critère replié garde
+ * sa valeur, et la pastille de « Filtrer » continue de l'annoncer — sans quoi
+ * on filtrerait sans le savoir.
+ */
+function reglerNiveau(complet) {
+  if (complet !== undefined) Prefs.set('complet', !!complet);
+  const c = Prefs.get('complet', false);
+  document.body.toggleAttribute('data-simple', !c);
+  $$('#segNiveau [data-niveau], #segNiveauAide [data-niveau]').forEach((b) =>
+    b.setAttribute('aria-pressed', String((b.dataset.niveau === 'complet') === c)));
+  if (!c) {
+    $('#popCarte').hidden = true;
+    $('#btnPopCarte').setAttribute('aria-expanded', 'false');
+  }
+  setTimeout(() => map && map.invalidateSize(), 60);
 }
 
 function syncCriteres() {
@@ -6103,7 +6372,204 @@ function piegerTabulation(e) {
   else if (!m.contains(document.activeElement)) { e.preventDefault(); premier.focus(); }
 }
 
-/* ------------------------------ Arrivé récemment ------------------------------ */
+/* ------------------------------ Où trouver quoi ------------------------------ */
+
+/**
+ * Amène un élément sous les yeux et le signale un instant.
+ *
+ * C'est ce qui fait de l'index autre chose qu'une notice : il ne dit pas
+ * « c'est dans le volet de gauche », il y va et montre du doigt.
+ */
+function designer(cible) {
+  const el = typeof cible === 'string' ? $(cible) : cible;
+  if (!el) return;
+  // Un dépliant fermé le cacherait.
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (p.tagName === 'DETAILS') p.open = true;
+  }
+  if (el.offsetParent === null) return;          // masqué : rien à montrer
+  const doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ block: 'center', behavior: doux ? 'smooth' : 'auto' });
+  el.classList.remove('repere');
+  void el.offsetWidth;                            // relance l'animation
+  el.classList.add('repere');
+  setTimeout(() => el.classList.remove('repere'), 2800);
+}
+
+/* Les gestes que l'index enchaîne. */
+const versLecture = (onglet) => {
+  ongletChoisi = true;
+  $('#app').classList.remove('dock-hidden');
+  selectTab(onglet);
+  if (estEtroit()) openDrawer('dash');
+  setTimeout(() => map && map.invalidateSize(), 250);
+};
+const versFiltres = (sel) => { basculerCriteres(true); setTimeout(() => designer(sel), 280); };
+const versCarte = (bouton) => {
+  $(bouton).click();
+  montrerLaCarte();
+  designer('#carteReglages');
+};
+const versBoite = (id, sel) => { ouvrirModale(id); if (sel) setTimeout(() => designer(sel), 140); };
+
+/**
+ * Tout ce que fait l'outil, rangé par intention.
+ *
+ * Chaque ligne mène à la commande et la désigne ; les modes de la carte et
+ * les onglets, sans conséquence, sont en plus appliqués. Rien de ce qui efface
+ * ou modifie n'est déclenché d'ici : on y est conduit, on décide sur place.
+ *
+ * `avance` : la commande n'existe qu'au niveau Complet, qui est alors activé.
+ * `libre`  : utilisable sans registre chargé.
+ */
+const AIDE = [
+  { groupe: 'Voir sur la carte', lignes: [
+    { cle: 'carte-groupes', titre: 'Regrouper les établissements proches',
+      aide: 'Mode « Groupes » : un cercle par zone, avec son total.',
+      faire: () => versCarte('#vwCluster') },
+    { cle: 'carte-points', titre: 'Un point par établissement',
+      aide: 'Mode « Points » : plus foncé quand il est plus signalé.',
+      faire: () => versCarte('#vwPoints') },
+    { cle: 'carte-densite', titre: 'Voir où les signalements se concentrent',
+      aide: 'Mode « Densité ».',
+      faire: () => versCarte('#vwHeat') },
+    { cle: 'carte-urgence', titre: 'Colorer selon l\'urgence du traitement',
+      aide: 'Mode « Urgence » : critique, sérieux, à surveiller.',
+      faire: () => versCarte('#vwUrgence') },
+    { cle: 'carte-entourer', titre: 'Entourer les lieux signalés récemment',
+      aide: 'En bas de l\'onglet Actualité.',
+      faire: () => { versLecture('actu'); setTimeout(() => designer('#btnHalo'), 300); } },
+    { cle: 'carte-recadrer', titre: 'Recadrer la carte sur les résultats',
+      aide: 'Le bouton ⤢, sous le zoom.',
+      faire: () => { $('#btnFit').click(); montrerLaCarte(); designer('#btnFit'); } },
+    { cle: 'carte-reglages', avance: true,
+      titre: 'Regrouper par commune, circonscription, département',
+      aide: 'La roue ⚙ de la carte : maille, taux par établissement, fond atténué.',
+      faire: () => {
+        montrerLaCarte();
+        $('#popCarte').hidden = false;
+        $('#btnPopCarte').setAttribute('aria-expanded', 'true');
+        designer('#selMaille');
+      } },
+  ] },
+  { groupe: 'Suivre', lignes: [
+    { cle: 'actu', titre: 'Lire le bilan du mois',
+      aide: 'Onglet Actualité : chiffres, bilan rédigé, coins chauds, points de vigilance.',
+      faire: () => versLecture('actu') },
+    { cle: 'actu-mots', titre: 'Surveiller des mots dans les fiches',
+      aide: 'Menace, blessé, amiante… et vos propres mots. Dans l\'Actualité.',
+      faire: () => { versLecture('actu'); setTimeout(() => designer('#recentCorps [data-sec="mots"]'), 300); } },
+    { cle: 'prio', titre: 'Savoir par quoi commencer',
+      aide: 'Onglet Priorités : sans réponse, récidives, situations collectives.',
+      faire: () => versLecture('prio') },
+    { cle: 'prio-relances', titre: 'Préparer les relances',
+      aide: 'Liste CSV et courrier PDF, au bas des Priorités.',
+      faire: () => { versLecture('prio'); setTimeout(() => designer('#btnRelanceCsv'), 300); } },
+    { cle: 'prio-seuils', avance: true, titre: 'Régler les seuils d\'urgence',
+      aide: 'Délais, fenêtre de regroupement, récidive. Au bas des Priorités.',
+      faire: () => { versLecture('prio'); setTimeout(() => designer('#uSansReponse'), 300); } },
+    { cle: 'neuf', titre: 'Voir ce qui a changé depuis le dernier export',
+      aide: 'En tête de la Synthèse, dès qu\'un second export a été chargé.',
+      faire: () => { versLecture('synth'); setTimeout(() => designer('#quoiDeNeuf'), 300); } },
+  ] },
+  { groupe: 'Lire', lignes: [
+    { cle: 'chercher', titre: 'Chercher un établissement, une fiche, un mot',
+      aide: 'Le champ du haut : un nom, une commune, « n° 482 », ou un mot du texte.',
+      faire: () => { designer('#qText'); $('#qText').focus(); } },
+    { cle: 'etab', titre: 'Ouvrir la fiche d\'un établissement',
+      aide: 'Cliquez un point de la carte, ou choisissez-le dans la recherche.',
+      faire: () => { versLecture('etab'); if (!state.selectedUai) { designer('#qText'); $('#qText').focus(); } } },
+    { cle: 'liseuse', titre: 'Lire les fiches une par une',
+      aide: 'Dans la fiche d\'un établissement, le bouton bleu.',
+      faire: () => { versLecture('etab'); setTimeout(() => designer('#btnLire'), 300); } },
+    { cle: 'synth', titre: 'Voir les chiffres',
+      aide: 'Onglet Synthèse : par mois, par famille de risque, par état, par établissement.',
+      faire: () => versLecture('synth') },
+  ] },
+  { groupe: 'Filtrer', lignes: [
+    { cle: 'filtrer-periode', titre: 'Ne garder que les derniers mois',
+      aide: 'Volet Filtrer : tout, dernier mois, 2 mois, 3 mois.',
+      faire: () => versFiltres('#raccourcisPeriode') },
+    { cle: 'filtrer-nonclos', titre: 'Ne voir que les signalements non clos',
+      aide: 'Volet Filtrer.',
+      faire: () => versFiltres('#chkOpenOnly') },
+    { cle: 'filtrer-criteres', titre: 'Filtrer par état, risque, département',
+      aide: 'Volet Filtrer : cochez ce que vous gardez.',
+      faire: () => versFiltres('#facets') },
+    { cle: 'filtrer-mois', avance: true, titre: 'Choisir les mois à la main, animer',
+      aide: 'Deux curseurs, et une lecture mois par mois.',
+      faire: () => versFiltres('#timeline') },
+    { cle: 'filtrer-zero', avance: true, titre: 'Montrer les établissements sans signalement',
+      aide: 'Aucun signalement ne vaut pas absence de risque.',
+      faire: () => versFiltres('#chkWithZero') },
+    { cle: 'filtrer-retirer', titre: 'Retirer tous les filtres',
+      aide: 'Au bas du volet Filtrer — ou la croix de chaque étiquette, sur la carte.',
+      faire: () => versFiltres('#btnResetFilters') },
+  ] },
+  { groupe: 'Exporter', lignes: [
+    { cle: 'export', titre: 'Rapport, article, tableur, image de la carte',
+      aide: 'Bouton Exporter : PDF, Word, CSV, PNG — avec les filtres en cours.',
+      faire: () => versBoite('modaleExport') },
+    { cle: 'export-bilan', titre: 'Emporter le bilan du mois',
+      aide: 'Dans l\'Actualité : copier le texte, tableau CSV, PDF.',
+      faire: () => { versLecture('actu'); setTimeout(() => designer('#recentCorps .act-actions'), 300); } },
+    { cle: 'export-fiche', titre: 'Envoyer la fiche d\'un établissement',
+      aide: 'Dans sa fiche : PDF, ou texte à coller dans un courriel.',
+      faire: () => { versLecture('etab'); setTimeout(() => designer('#btnFichePdf'), 300); } },
+    { cle: 'export-anonyme', titre: 'Masquer les noms des déclarants',
+      aide: 'Une case de la boîte Exporter ; vaut pour tous les documents.',
+      faire: () => versBoite('modaleExport', '#chkAnonyme') },
+  ] },
+  { groupe: 'Données', lignes: [
+    { cle: 'donnees', libre: true, titre: 'Charger ou remplacer le registre',
+      aide: 'Bouton Données, en haut à gauche. Rien ne quitte ce navigateur.',
+      faire: () => versBoite('modaleDonnees', '#dropIncidents') },
+    { cle: 'donnees-textes', libre: true, titre: 'Ajouter le texte des fiches',
+      aide: 'Relevé sur le portail par le favori, puis déposé dans Données.',
+      faire: () => versBoite('modaleDonnees', '#dropTextes') },
+    { cle: 'donnees-favori', libre: true, titre: 'Installer le favori qui relève les fiches',
+      aide: 'Ouvre la page d\'installation dans un nouvel onglet.',
+      faire: () => { window.open('contenu/', '_blank', 'noopener'); } },
+    { cle: 'donnees-suivi', libre: true, titre: 'Sauvegarder mes relances et mes notes',
+      aide: 'Dans Données : exporter, ou reprendre sur un autre poste.',
+      faire: () => versBoite('modaleDonnees', '#btnSuiviExport') },
+    { cle: 'donnees-oublier', libre: true, titre: 'Effacer les fichiers de ce navigateur',
+      aide: 'Dans Données : « Oublier les fichiers ».',
+      faire: () => versBoite('modaleDonnees', '#btnForget') },
+    { cle: 'donnees-autonome', libre: true, avance: true, titre: 'Fabriquer la version hors ligne',
+      aide: 'Dans Données, sous « Avancé » : un seul fichier, annuaire compris.',
+      faire: () => versBoite('modaleDonnees', '#btnMakeStandalone') },
+    { cle: 'theme', libre: true, avance: true, titre: 'Passer en clair ou en sombre',
+      aide: 'Le bouton ◐, au bout de la barre haute.',
+      faire: () => designer('#btnTheme') },
+  ] },
+];
+
+function peindreAide() {
+  const vide = !state.incidents.length;
+  $('#aideListe').innerHTML = AIDE.map((g) => `
+    <section class="aide-g"><h3>${esc(g.groupe)}</h3>
+      ${g.lignes.map((l) => `
+        <button type="button" class="aide-l" data-aide="${esc(l.cle)}"${vide && !l.libre ? ' disabled' : ''}>
+          <b>${esc(l.titre)}${l.avance ? '<i title="Visible au niveau Complet">complet</i>' : ''}</b>
+          <span>${esc(l.aide)}</span>
+        </button>`).join('')}
+    </section>`).join('')
+    + (vide ? '<p class="notice" style="column-span:all">Aucun registre n\'est chargé : commencez par « Données ».</p>' : '');
+}
+
+/** Suit une ligne de l'index. */
+function allerA(cle) {
+  let ligne = null;
+  for (const g of AIDE) ligne = ligne || g.lignes.find((l) => l.cle === cle);
+  if (!ligne) return;
+  fermerModale('modaleAide');
+  if (ligne.avance) reglerNiveau(true);
+  // On laisse la boîte se fermer et le niveau s'appliquer avant de désigner.
+  setTimeout(() => ligne.faire(), 70);
+}
+
+/* ------------------------------ Actualité ------------------------------ */
 
 /** Fenêtre affichée dans la boîte « Actualité » : 30 ou 60 jours. */
 let fenetreRecent = 30;
@@ -6699,11 +7165,13 @@ function peindreRecent() {
 
   // L'évolution par rapport à la période précédente de même longueur : un
   // nombre seul ne dit pas s'il est haut.
+  // Trois mots dans la tuile ; la phrase entière est dans le bilan, juste dessous.
   const ecart = (n, m) => {
     if (!m) return n ? '<i class="ec">première période</i>' : '';
     const d = n - m;
     if (!d) return '<i class="ec">comme avant</i>';
-    return `<i class="ec ${d > 0 ? 'hausse' : 'baisse'}">${d > 0 ? '+' : '−'}${fmtInt(Math.abs(d))} vs ${f} j précédents</i>`;
+    return `<i class="ec ${d > 0 ? 'hausse' : 'baisse'}" title="Par rapport aux ${f} jours précédents">`
+      + `${fmtInt(Math.abs(d))} de ${d > 0 ? 'plus' : 'moins'}</i>`;
   };
   const tuile = (n, lib, cmp) =>
     `<div class="t"><b>${fmtInt(n)}</b><span>${lib}</span>${cmp === undefined ? '' : ecart(n, cmp)}</div>`;
@@ -6730,8 +7198,8 @@ function peindreRecent() {
       <span class="cpt">${esc(n)}</span>
     </button>`;
 
-  const bloc = (titre, corps, note) => corps
-    ? `<section class="act"><h3>${titre}</h3>${note
+  const bloc = (titre, corps, note, cle) => corps
+    ? `<section class="act"${cle ? ` data-sec="${cle}"` : ''}><h3>${titre}</h3>${note
         ? `<p class="sous">${note}</p>` : ''}${corps}</section>` : '';
 
   /* ---- mots à surveiller ---- */
@@ -6827,7 +7295,7 @@ function peindreRecent() {
           (v.motifs[0] && v.motifs[0].texte) || '')).join(''),
         'Établissements concernés sur la période, dont le traitement appelle une action.')
     + bloc('Mots à surveiller', motsHtml,
-        'Repérés dans le texte des fiches. Un signalement peut relever de plusieurs familles.')
+        'Repérés dans le texte des fiches. Un signalement peut relever de plusieurs familles.', 'mots')
     + `<section class="act"><h3>À reprendre</h3>
         ${annexe('Signalements non clos', nonClos)}
         ${annexe('Signalements non visés', nonVises)}
@@ -6835,7 +7303,7 @@ function peindreRecent() {
         ${!nonClos.length && !nonVises.length
           ? '<p class="sous">Tous les signalements de la période sont clos et visés.</p>' : ''}
       </section>`
-    + `<section class="act" data-avance>
+    + `<section class="act">
         <h3>Vos mots à surveiller</h3>
         <p class="sous">Séparés par des virgules. Ils s'ajoutent aux familles ci-dessus
           et restent dans ce navigateur.</p>
@@ -6856,17 +7324,24 @@ function peindreRecent() {
 
 /** Ouvre la liseuse sur un signalement précis. */
 function ouvrirLiseuseSur(uai, numero) {
-  const bucket = current.byEtab.get(uai);
-  if (!bucket || !bucket.incidents.length) return;
   const etab = state.etabs.get(uai);
   if (!etab) return;
+  // L'Actualité parle du registre entier ; la vue, elle, peut être filtrée —
+  // et les deux sont maintenant côte à côte. Si les critères en cours écartent
+  // l'établissement ou la fiche demandée, on ouvre sur tous ses signalements
+  // plutôt que de ne rien faire : un lien qui ne répond pas passe pour une panne.
+  const vus = (current.byEtab.get(uai) || {}).incidents || [];
+  const aLaFiche = (liste) => !numero || liste.some((x) => String(x.number || '') === String(numero));
+  const incidents = vus.length && aLaFiche(vus)
+    ? vus
+    : state.incidents.filter((x) => x.uai === uai).sort((a, b) => a.date - b.date);
+  if (!incidents.length) return;
   // La liseuse range du plus récent au plus ancien : on cherche l'index là.
-  const ordre = bucket.incidents.slice().reverse();
+  const ordre = incidents.slice().reverse();
   const i = Math.max(0, ordre.findIndex((x) => String(x.number || '') === String(numero || '')));
-  fermerModale('modaleRecent');
   state.selectedUai = uai;
   renderEtab();
-  ouvrirLiseuse(etab, bucket.incidents, i);
+  ouvrirLiseuse(etab, incidents, i);
 }
 
 /* ------------------------------ Liseuse ------------------------------ */
@@ -6967,13 +7442,30 @@ function peindreLiseuse() {
   $('#liseuseCorps').scrollTop = 0;
 }
 
+/* Les onglets du volet de lecture, dans l'ordre où on les lit : quoi de
+   neuf, par quoi commencer, combien, et où en est tel établissement. */
+const ONGLETS = { actu: 'Actu', prio: 'Prio', synth: 'Synth', etab: 'Etab' };
+
+/** L'onglet de lecture affiché. */
+function ongletCourant() {
+  return Object.keys(ONGLETS)
+    .find((n) => $('#tab' + ONGLETS[n]).getAttribute('aria-selected') === 'true') || 'actu';
+}
+
 function selectTab(which) {
-  for (const name of ['synth', 'prio', 'etab']) {
+  if (!ONGLETS[which]) return;
+  for (const [name, suffixe] of Object.entries(ONGLETS)) {
     const on = name === which;
-    $('#tab' + name[0].toUpperCase() + name.slice(1))
-      .setAttribute('aria-selected', String(on));
-    $('#panel' + name[0].toUpperCase() + name.slice(1)).hidden = !on;
+    $('#tab' + suffixe).setAttribute('aria-selected', String(on));
+    $('#panel' + suffixe).hidden = !on;
   }
+  // L'actualité porte sur le registre entier, pas sur la vue filtrée : la
+  // repeindre à chaque critère touché serait du travail perdu. On le fait en
+  // y venant.
+  if (which === 'actu') peindreRecent();
+  // Un graphique créé dans un panneau masqué n'a pas de dimensions : on les
+  // lui redonne quand son onglet paraît.
+  if (which === 'synth' && monthChart) monthChart.resize();
 }
 
 /* ------------------------------ Chargement des fichiers ------------------------------ */
@@ -7030,13 +7522,22 @@ async function reload() {
   refreshEtabList();
   refresh();
   fitToResults();
+
+  // On ouvre sur ce qui se lit d'abord : l'actualité s'il y en a, sinon les
+  // chiffres — un registre exporté il y a six mois n'a rien de récent à dire.
+  // Dès que l'utilisateur a choisi un onglet, on ne le déplace plus.
+  if (state.incidents.length && !ongletChoisi) {
+    selectTab(signalementsRecents(60).length ? 'actu' : 'synth');
+  } else if (ongletCourant() === 'actu') {
+    peindreRecent();
+  }
 }
 
 function refreshEtabList() {
   const names = [...state.etabs.values()]
     .filter((e) => e.incidents.length)
     .sort((a, b) => b.incidents.length - a.incidents.length)
-    .slice(0, 400);
+    .slice(0, 800);
   $('#etabList').innerHTML = names
     .map((e) => `<option value="${esc(e.name + ' — ' + e.commune)}" data-uai="${esc(e.uai)}"></option>`)
     .join('');
@@ -7140,14 +7641,17 @@ function syncBarreHaute() {
   puce.hidden = !n;
   puce.textContent = String(n);
   $('#subCriteres').textContent = n
-    ? `${n} critère${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}`
-    : 'Aucun critère actif';
+    ? `${n} filtre${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}`
+    : 'Aucun filtre actif';
+  $('#btnFiltres').classList.toggle('actif', n > 0);
+  syncRaccourcisPeriode();
+  // Sans registre, le volet de lecture dit par où commencer.
+  $('#dock').toggleAttribute('data-vide', !state.incidents.length);
 
   const r = state.incidents.length ? signalementsRecents(30).length : 0;
   const pr = $('#nRecent');
   pr.hidden = !r;
   pr.textContent = String(r);
-  $('#btnRecent').classList.toggle('primaire', r > 0 && !state.recent);
 
   const lbl = $('#lblRegistre');
   const dot = $('#dotTop');
@@ -7255,15 +7759,22 @@ function wireEvents() {
   $('#btnDemo').addEventListener('click', loadDemo);
 
   /* --- Filtres --- */
+  /* Une seule recherche. Ce qu'on tape filtre la vue ; choisir un
+     établissement dans la liste proposée y mène — fiche ouverte, carte
+     centrée — et vide le champ, puisqu'on a trouvé. Deux champs pour ces deux
+     gestes obligeaient à savoir d'avance lequel on voulait. */
   let textTimer = null;
   $('#qText').addEventListener('input', (e) => {
     clearTimeout(textTimer);
-    textTimer = setTimeout(() => { state.filters.text = e.target.value.trim(); refresh(); }, 180);
-  });
-
-  $('#qEtab').addEventListener('change', (e) => {
     const opt = $$('#etabList option').find((o) => o.value === e.target.value);
-    if (opt) { showEtab(opt.dataset.uai); const et = state.etabs.get(opt.dataset.uai); if (et) map.setView([et.lat, et.lon], 15); }
+    if (opt) {
+      e.target.value = '';
+      state.filters.text = '';
+      refresh();
+      allerAEtablissement(opt.dataset.uai);
+      return;
+    }
+    textTimer = setTimeout(() => { state.filters.text = e.target.value.trim(); refresh(); }, 180);
   });
 
   $('#chkOpenOnly').addEventListener('change', (e) => { state.filters.openOnly = e.target.checked; refresh(); });
@@ -7384,9 +7895,9 @@ function wireEvents() {
   $('#btnArticleDoc').addEventListener('click', () => exporterArticle('doc'));
 
   /* --- Onglets, tiroirs, thème --- */
-  $('#tabSynth').addEventListener('click', () => selectTab('synth'));
-  $('#tabPrio').addEventListener('click', () => selectTab('prio'));
-  $('#tabEtab').addEventListener('click', () => selectTab('etab'));
+  for (const [nom, suffixe] of Object.entries(ONGLETS)) {
+    $('#tab' + suffixe).addEventListener('click', () => { ongletChoisi = true; selectTab(nom); });
+  }
 
   // Priorités : seuils, exports, ouverture d'une fiche.
   const champs = { sansReponse: '#uSansReponse', delaiLong: '#uDelaiLong',
@@ -7570,6 +8081,16 @@ function wireEvents() {
     const b = e.target.closest('[data-dern]');
     if (!b || b.disabled) return;
     const n = +b.dataset.dern;
+    if (n === 0) {
+      // « Tout » : plus aucune restriction de temps, ni période ni mois isolé.
+      stopPlay();
+      state.filters.timeOn = false;
+      state.filters.month = null;
+      $('#chkTime').checked = false;
+      renderTimeline();
+      refresh();
+      return;
+    }
     const dernier = state.months.length - 1;
     // On s'ancre sur le dernier mois du registre, pas sur le mois courant :
     // un export de juin consulté en novembre donnerait sinon une vue vide.
@@ -7593,8 +8114,7 @@ function wireEvents() {
     refresh();
   });
 
-  // --- Arrivé récemment ---
-  $('#btnRecent').addEventListener('click', () => { peindreRecent(); ouvrirModale('modaleRecent'); });
+  // --- Actualité ---
   $('#recentCorps').addEventListener('click', (e) => {
     const f = e.target.closest('[data-fen]');
     if (f) { fenetreRecent = +f.dataset.fen; motVeille = null; peindreRecent(); return; }
@@ -7625,7 +8145,7 @@ function wireEvents() {
       // synthèse les chiffres, et le texte est surligné dans chaque fiche.
       $('#qText').value = ch.dataset.motCherche;
       state.filters.text = ch.dataset.motCherche;
-      fermerModale('modaleRecent');
+      montrerLaCarte();
       refresh();
       return;
     }
@@ -7637,7 +8157,7 @@ function wireEvents() {
     state.recent = state.recent === fenetreRecent ? 0 : fenetreRecent;
     renderMap();
     peindreRecent();
-    if (state.recent) fermerModale('modaleRecent');
+    if (state.recent) montrerLaCarte();
   });
   $('#btnMoisRecents').addEventListener('click', () => {
     // La période se règle au mois : on prend les mois que la fenêtre touche,
@@ -7654,7 +8174,7 @@ function wireEvents() {
     state.filters.month = null;
     $('#chkTime').checked = true;
     renderTimeline();
-    fermerModale('modaleRecent');
+    montrerLaCarte();
     refresh();
   });
 
@@ -7712,24 +8232,27 @@ function wireEvents() {
   $('#mbDash').addEventListener('click', () => openDrawer('dash'));
   $('#mbMap').addEventListener('click', closeDrawer);
 
-  /* Interface simplifiée : on masque, on ne désactive pas. Un critère
-     masqué garde sa valeur, et le compteur de la barre haute continue de
-     l'annoncer — sans quoi on filtrerait sans le savoir. */
-  const peindreSimple = () => {
-    const simple = Prefs.get('simple', false);
-    document.body.toggleAttribute('data-simple', simple);
-    $('#btnSimple').setAttribute('aria-pressed', String(simple));
-    $('#btnSimple').title = simple
-      ? 'Revenir à l\'interface complète'
-      : 'Masquer les réglages fins, ne garder que la lecture';
-    if (simple) $('#popCarte').hidden = true;
-    setTimeout(() => map && map.invalidateSize(), 60);
-  };
-  $('#btnSimple').addEventListener('click', () => {
-    Prefs.set('simple', !Prefs.get('simple', false));
-    peindreSimple();
+  /* Niveau de détail : le même réglage en deux endroits — la barre haute au
+     large, la boîte « ? » partout —, et des portes là où quelque chose est
+     replié. */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-niveau]');
+    if (b) { reglerNiveau(b.dataset.niveau === 'complet'); return; }
+    const v = e.target.closest('[data-niveau-vers]');
+    if (v) reglerNiveau(v.dataset.niveauVers === 'complet');
   });
-  peindreSimple();
+  reglerNiveau();
+
+  // --- Où trouver quoi ---
+  $('#btnAide').addEventListener('click', () => { peindreAide(); ouvrirModale('modaleAide'); });
+  $('#aideListe').addEventListener('click', (e) => {
+    const l = e.target.closest('[data-aide]');
+    if (l) allerA(l.dataset.aide);
+  });
+
+  // --- Pour commencer ---
+  $('#btnDepart').addEventListener('click', () => ouvrirModale('modaleDonnees'));
+  $('#btnDepartDemo').addEventListener('click', loadDemo);
 
   $('#lblVersion').textContent = VERSION;
   $('#majDispo').addEventListener('click', () => location.reload());
@@ -7830,7 +8353,8 @@ function loadDemo() {
 
 (async function start() {
   applyTheme(Prefs.get('theme', 'auto'));
-  if (Prefs.get('criteresCaches', false)) $('#app').classList.add('side-hidden');
+  // Repliés par défaut ; rouverts seulement si on les avait laissés ainsi.
+  $('#app').classList.toggle('side-hidden', !Prefs.get('filtresOuverts', false));
   initMap();
   wireEvents();
   syncMobileBar();
@@ -7860,6 +8384,9 @@ function loadDemo() {
 
   if (state.csv.etabs && state.csv.incidents) await reload();
   else renderNotices();
+  // Seulement maintenant : avant la reprise, on ne sait pas encore s'il y a
+  // un registre, et l'écran de départ clignoterait à chaque ouverture.
+  $('#dock').toggleAttribute('data-vide', !state.incidents.length);
 })();
 </script>
 </body>
